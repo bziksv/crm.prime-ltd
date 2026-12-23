@@ -180,13 +180,15 @@ if (get_setting("module_chat") && $can_chat) {
                         if (total > 0 && $("#js-chat-min-icon").attr("data-type") === "open") {
                             window.prepareUnreadMessageChatBox(total);
                         }
+                    },
+                    complete: function () {
+                        window.primePollLater(pollPrimeChatUnread, 60000);
                     }
                 });
             }
 
             if (isStaffChat) {
                 pollPrimeChatUnread();
-                setInterval(pollPrimeChatUnread, 30000);
             }
 
         });

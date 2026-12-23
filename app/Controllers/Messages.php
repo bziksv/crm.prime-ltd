@@ -378,6 +378,7 @@ class Messages extends Security_Controller {
     }
 
     function count_notifications() {
+        $this->release_session_lock();
         $this->validate_submitted_data(array(
             "active_message_id" => "numeric"
         ));
@@ -400,6 +401,7 @@ class Messages extends Security_Controller {
     /* prepare notifications */
 
     function get_notifications() {
+        $this->release_session_lock();
         if ($this->login_user->user_type === 'staff') {
             $Chat_model = new \App\Models\Chat_model();
             $inbox = $Chat_model->get_inbox($this->login_user->id, 40);

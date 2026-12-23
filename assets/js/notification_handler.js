@@ -19,6 +19,39 @@ playNotification = function () {
     }
 };
 
+// Runs callback after delay; if the tab is hidden by then, waits until it becomes visible.
+window.primePollLater = function (callback, delay) {
+    setTimeout(function () {
+        if (!document.hidden) {
+            callback();
+            return;
+        }
+        var onVisible = function () {
+            if (document.hidden) {
+                return;
+            }
+            document.removeEventListener("visibilitychange", onVisible);
+            callback();
+        };
+        document.addEventListener("visibilitychange", onVisible);
+    }, delay);
+};
+
+var primeNotificationPollDelay = function (params) {
+    if (params.isMessageNotification) {
+        return 20000;
+    }
+    var delay = (Number(params.checkNotificationAfterEvery) || 0) * 1000;
+    return delay < 30000 ? 30000 : delay;
+};
+
+var primeScheduleNotificationCheck = function (params) {
+    window.primePollLater(function () {
+        params.showPushNotification = true;
+        checkNotifications(params);
+    }, primeNotificationPollDelay(params));
+};
+
 checkNotifications = function (params, updateStatus) {
     if (params && params.notificationUrl) {
         var data = {check_notification: 1};
@@ -108,40 +141,14 @@ checkNotifications = function (params, updateStatus) {
                     if (!push_notification) {
                         //if the push notification is enabled, then wait for push notification
                         //if not, the check notification again after sometime
-                        var check_notification_after_every = params.checkNotificationAfterEvery;
-                        check_notification_after_every = check_notification_after_every * 1000;
-                        if (check_notification_after_every < 10000) {
-                            check_notification_after_every = 10000; //don't allow to call this requiest before 10 seconds
-                        }
-
-                        //overwrite the settings since we added the chat module.
-                        //for chat, it should be 5000
-                        if (params.isMessageNotification) {
-                            check_notification_after_every = 5000;
-                        }
-
-                        setTimeout(function () {
-                            params.showPushNotification = true;
-                            checkNotifications(params);
-                        }, check_notification_after_every);
+                        primeScheduleNotificationCheck(params);
                     }
                 }
             },
             error: function () {
                 // Keep polling after transient errors (do NOT reload — that caused infinite refresh loops).
                 if (!updateStatus) {
-                    var check_notification_after_every = params.checkNotificationAfterEvery;
-                    check_notification_after_every = check_notification_after_every * 1000;
-                    if (check_notification_after_every < 10000) {
-                        check_notification_after_every = 10000;
-                    }
-                    if (params.isMessageNotification) {
-                        check_notification_after_every = 5000;
-                    }
-                    setTimeout(function () {
-                        params.showPushNotification = true;
-                        checkNotifications(params);
-                    }, check_notification_after_every);
+                    primeScheduleNotificationCheck(params);
                 }
             }
         });

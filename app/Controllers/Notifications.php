@@ -154,16 +154,19 @@ class Notifications extends Security_Controller {
     }
 
     function count_notifications() {
+        $this->release_session_lock();
         $notifiations = $this->Notifications_model->count_notifications($this->login_user->id, $this->login_user->notification_checked_at);
         echo json_encode(array("success" => true, 'total_notifications' => $notifiations));
     }
 
     function count_ticket_notifications() {
+        $this->release_session_lock();
         $total = $this->Notifications_model->count_unread_by_events($this->login_user->id, array("ticket_created", "ticket_commented"));
         echo json_encode(array("success" => true, "total_notifications" => $total));
     }
 
     function get_notifications() {
+        $this->release_session_lock();
         $view_data = $this->_prepare_notification_list();
         $view_data["result_remaining"] = false; //don't show load more option in notification popop
         echo json_encode(array("success" => true, 'notification_list' => $this->template->view("notifications/list", $view_data, true)));

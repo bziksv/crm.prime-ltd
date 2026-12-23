@@ -48,6 +48,16 @@ class Security_Controller extends App_Controller {
         }
     }
 
+    /**
+     * Release the DB session lock (GET_LOCK) for read-only requests such as counter polling.
+     * After this call session data can still be read but changes are not saved.
+     */
+    protected function release_session_lock() {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+    }
+
     //initialize the login user's permissions with readable format
     protected function init_permission_checker($module) {
         $info = $this->get_access_info($module);

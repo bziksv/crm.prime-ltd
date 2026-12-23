@@ -4,7 +4,7 @@ if (!function_exists('telegram_write_log')) {
 
     function telegram_write_log($data)
     {
-        $log_file = '/var/www/crm_prime_lt_usr/data/www/crm.prime-ltd.su/mylog.txt';
+        $log_file = dirname(__DIR__, 3) . '/writable/logs/telegram_notifications.log';
 
         $date = date('Y-m-d H:i:s');
 

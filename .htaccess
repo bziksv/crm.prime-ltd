@@ -1,0 +1,10 @@
+# Service files in the web root must not be served.
+# *.txt and other static extensions are served by nginx directly, so keep such files out of the root.
+<FilesMatch "(?i)(\.md|\.sh|\.bak[^/]*|\.sql[^/]*|\.log|\.cursorignore|\.gitignore|router\.php)$">
+    <IfModule authz_core_module>
+        Require all denied
+    </IfModule>
+    <IfModule !authz_core_module>
+        Deny from all
+    </IfModule>
+</FilesMatch>

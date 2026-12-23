@@ -295,7 +295,9 @@
 
         if ("<?php echo (get_setting('enable_chat_via_pusher') && get_setting("enable_push_notification")) != 1 ?>") {
             window.activeChatChecker = window.setInterval(function () {
-                loadMessages();
+                if (!document.hidden) {
+                    loadMessages();
+                }
             }, 5000); //check message in every 5 seconds
         }
     }

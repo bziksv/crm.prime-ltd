@@ -218,8 +218,7 @@
         };
 
         $('body').on('show.bs.dropdown', messageIcon, function () {
-            messageOptions.notificationUrl = "<?php echo_uri('messages/get_notifications'); ?>";
-            checkNotifications(messageOptions, true);
+            checkNotifications($.extend({}, messageOptions, {notificationUrl: "<?php echo_uri('messages/get_notifications'); ?>"}), true);
         });
 
 
@@ -233,6 +232,11 @@
         notificationOptions.notificationSelector = $(notificationIcon);
         notificationOptions.notificationType = "web";
         notificationOptions.pushNotification = "<?php echo get_setting("enable_push_notification") && $login_user->enable_web_notification && !get_setting('user_' . $login_user->id . '_disable_push_notification') ? true : false ?>";
+
+        if (isMobile()) {
+            //for mobile devices, load the notifications list once with the page load
+            checkNotifications($.extend({}, notificationOptions, {notificationUrl: "<?php echo_uri('notifications/get_notifications'); ?>", pushNotification: true}));
+        }
 
         checkNotifications(notificationOptions); //start checking notification after starting the message checking
 
@@ -258,10 +262,10 @@
                     },
                     complete: function () {
                         var checkEvery = Number("<?php echo get_setting('check_notification_after_every'); ?>") * 1000;
-                        if (checkEvery < 10000) {
-                            checkEvery = 10000;
+                        if (checkEvery < 30000) {
+                            checkEvery = 30000;
                         }
-                        setTimeout(checkTicketNotifications, checkEvery);
+                        window.primePollLater(checkTicketNotifications, checkEvery);
                     }
                 });
             };
@@ -269,15 +273,8 @@
             checkTicketNotifications();
         }
 
-        if (isMobile()) {
-            //for mobile devices, load the notifications list with the page load
-            notificationOptions.notificationUrlForMobile = "<?php echo_uri('notifications/get_notifications'); ?>";
-            checkNotifications(notificationOptions);
-        }
-
         $('body').on('show.bs.dropdown', notificationIcon, function () {
-            notificationOptions.notificationUrl = "<?php echo_uri('notifications/get_notifications'); ?>";
-            checkNotifications(notificationOptions, true);
+            checkNotifications($.extend({}, notificationOptions, {notificationUrl: "<?php echo_uri('notifications/get_notifications'); ?>"}), true);
         });
 
         $('body').on('click', "#reminder-icon", function () {

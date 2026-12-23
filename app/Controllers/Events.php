@@ -1016,6 +1016,7 @@ class Events extends Security_Controller {
     }
 
     function count_missed_reminders() {
+        $this->release_session_lock();
         $this->can_create_reminders();
         $reminders = $this->Events_model->count_missed_reminders($this->login_user->id, $this->login_user->notification_checked_at);
         echo json_encode(array("success" => true, 'total_reminders' => $reminders));

@@ -284,6 +284,7 @@ class Chat extends Security_Controller {
     }
 
     function count_unread() {
+        $this->release_session_lock();
         $this->ensure_chat_access();
         $total = $this->Chat_model->count_unread($this->login_user->id);
         echo json_encode(array("success" => true, "total_notifications" => $total));

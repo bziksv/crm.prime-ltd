@@ -474,7 +474,8 @@ function detect_event_from_changes($serialized_changes)
 
 function write_log($data)
 {
-    $log_file = '/var/www/crm_prime_lt_usr/data/www/crm.prime-ltd.su/mylog.txt';
+    // Keep out of the web root: nginx serves *.txt directly, writable/ is denied by .htaccess.
+    $log_file = dirname(__DIR__, 3) . '/writable/logs/telegram_notifications.log';
 
     $date = date('Y-m-d H:i:s');
 
@@ -765,7 +766,6 @@ if (!function_exists('send_telegram_notification')) {
                     }
 
                     $is_enabled = [];
-                    write_log($actionTypes);
                     foreach ($actionTypes as $actionType) {
                         $is_enabled[] = isset($user_notification_setting->{$actionType}) ? $user_notification_setting->{$actionType} : 0;
                     }
