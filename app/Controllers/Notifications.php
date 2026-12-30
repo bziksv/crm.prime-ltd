@@ -120,7 +120,10 @@ class Notifications extends Security_Controller {
             return;
         }
 
-        $this->Notifications_model->set_notification_status_as_read($notification_id, $this->login_user->id);
+        $mark_read = $this->request->getPost("mark_read");
+        if ($mark_read === null || $mark_read === "" || (string) $mark_read === "1") {
+            $this->Notifications_model->set_notification_status_as_read($notification_id, $this->login_user->id);
+        }
 
         $url_attributes_array = get_notification_url_attributes($notification);
         $changes_array = array();

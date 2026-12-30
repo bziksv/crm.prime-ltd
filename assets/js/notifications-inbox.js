@@ -628,11 +628,15 @@
         return true;
     }
 
-    function openNotification(notificationId, ticketId, taskId, isRetry) {
+    function openNotification(notificationId, ticketId, taskId, isRetry, markRead) {
         notificationId = parseInt(notificationId, 10);
         ticketId = parseInt(ticketId, 10) || 0;
         taskId = parseInt(taskId, 10) || 0;
         isRetry = !!isRetry;
+        if (typeof markRead === "undefined") {
+            markRead = true;
+        }
+        markRead = !!markRead;
 
         if (!notificationId) {
             return;
@@ -650,8 +654,10 @@
         updateNotificationUrl(notificationId);
         showPanelLoading();
         syncCsrf();
-        markItemRead(notificationId);
-        markNotificationReadOnServer(notificationId, taskId, ticketId);
+        if (markRead) {
+            markItemRead(notificationId);
+            markNotificationReadOnServer(notificationId, taskId, ticketId);
+        }
 
         if (panelXhr && panelXhr.readyState !== 4) {
             panelXhr.abort();
@@ -664,12 +670,12 @@
             if (!isRetry) {
                 syncCsrf();
                 setTimeout(function () {
-                    openNotification(notificationId, ticketId, taskId, true);
+                    openNotification(notificationId, ticketId, taskId, true, markRead);
                 }, 400);
                 return;
             }
             if (ticketId || taskId) {
-                loadNotificationPanel(notificationId, false, true);
+                loadNotificationPanel(notificationId, false, true, markRead);
                 return;
             }
             showPanelLoadError(notificationId);
@@ -717,20 +723,24 @@
             return;
         }
 
-        loadNotificationPanel(notificationId, true, isRetry);
+        loadNotificationPanel(notificationId, true, isRetry, markRead);
     }
 
-    function loadNotificationPanel(notificationId, allowUpgrade, isRetry) {
+    function loadNotificationPanel(notificationId, allowUpgrade, isRetry, markRead) {
         if (typeof allowUpgrade === "undefined") {
             allowUpgrade = true;
         }
         isRetry = !!isRetry;
+        if (typeof markRead === "undefined") {
+            markRead = true;
+        }
+        markRead = !!markRead;
         syncCsrf();
 
         panelXhr = $.ajax({
             url: window.notificationPanelUrl || (AppHelper.baseUrl + "index.php/notifications/view_panel"),
             type: "POST",
-            data: { id: notificationId },
+            data: { id: notificationId, mark_read: markRead ? 1 : 0 },
             success: function (response) {
                 if (responseLooksLikeAppShell(response)) {
                     showPanelLoadError(notificationId);
@@ -745,7 +755,7 @@
                 // Prefer full task/ticket panel when notification points to one
                 if (allowUpgrade && (taskId || ticketId)) {
                     activeNotificationId = null;
-                    openNotification(notificationId, ticketId, taskId, isRetry);
+                    openNotification(notificationId, ticketId, taskId, isRetry, markRead);
                     return;
                 }
 
@@ -762,7 +772,7 @@
                 if (!isRetry) {
                     syncCsrf();
                     setTimeout(function () {
-                        loadNotificationPanel(notificationId, allowUpgrade, true);
+                        loadNotificationPanel(notificationId, allowUpgrade, true, markRead);
                     }, 400);
                     return;
                 }
@@ -1105,10 +1115,10 @@
         var tryOpen = function () {
             var $item = findItem();
             if ($item.length) {
-                openNotification(notificationId, $item.attr("data-ticket-id"), $item.attr("data-task-id"));
+                openNotification(notificationId, $item.attr("data-ticket-id"), $item.attr("data-task-id"), false, false);
                 return;
             }
-            openNotification(notificationId, 0, 0);
+            openNotification(notificationId, 0, 0, false, false);
         };
 
         // Open immediately so a read item missing from the unread feed still shows the panel.
