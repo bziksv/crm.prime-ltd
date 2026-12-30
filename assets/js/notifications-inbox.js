@@ -464,6 +464,29 @@
         }
     }
 
+    // Remembers the item the user explicitly marked as unread, so that refreshing
+    // the page with its id in the URL does not mark it as read again.
+    var KEEP_UNREAD_KEY = "notificationsInboxKeepUnread";
+
+    function setKeepUnread(notificationId) {
+        try {
+            if (notificationId) {
+                sessionStorage.setItem(KEEP_UNREAD_KEY, String(notificationId));
+            } else {
+                sessionStorage.removeItem(KEEP_UNREAD_KEY);
+            }
+        } catch (e) {
+        }
+    }
+
+    function isKeptUnread(notificationId) {
+        try {
+            return sessionStorage.getItem(KEEP_UNREAD_KEY) === String(notificationId);
+        } catch (e) {
+            return false;
+        }
+    }
+
     function setNotificationUnread(notificationId) {
         notificationId = parseInt(notificationId, 10);
         if (!notificationId) {
@@ -483,13 +506,21 @@
             ids = [notificationId];
         }
 
+        var isListed = $item.length > 0;
+        setKeepUnread(notificationId);
         markItemUnread(notificationId);
         syncCsrf();
 
         $.ajax({
             url: AppHelper.baseUrl + "index.php/notifications/set_notification_status_as_unread/" + notificationId,
             type: "POST",
-            data: { ids: ids }
+            data: { ids: ids },
+            success: function () {
+                // Already read items are missing from the unread feed: bring the item back.
+                if (!isListed) {
+                    loadInbox(true);
+                }
+            }
         });
     }
 
@@ -645,6 +676,11 @@
         if (!isRetry && activeNotificationId === notificationId && getDetailBody().children().length && !getDetailBody().find(".notification-panel-placeholder, .notification-side-panel-loading").length) {
             setActiveItem(notificationId);
             setPanelState(true);
+            if (markRead && findInboxItem(notificationId).hasClass("is-unread")) {
+                setKeepUnread(null);
+                markItemRead(notificationId);
+                markNotificationReadOnServer(notificationId, taskId, ticketId);
+            }
             return;
         }
 
@@ -655,6 +691,7 @@
         showPanelLoading();
         syncCsrf();
         if (markRead) {
+            setKeepUnread(null);
             markItemRead(notificationId);
             markNotificationReadOnServer(notificationId, taskId, ticketId);
         }
@@ -1100,39 +1137,24 @@
         // Keep the visible tab. Switching to "all" without reloading left the next
         // list request on the wrong tab and showed the oldest read notifications.
 
-        var findItem = function () {
-            var $item = $(".js-notification-inbox-item[data-id='" + notificationId + "']");
-            if ($item.length) {
-                return $item;
-            }
-
-            return $(".js-notification-inbox-item").filter(function () {
-                var ids = String($(this).attr("data-ids") || "").split(",");
-                return ids.indexOf(String(notificationId)) !== -1;
-            }).first();
-        };
-
         var tryOpen = function () {
-            var $item = findItem();
-            if ($item.length) {
-                openNotification(notificationId, $item.attr("data-ticket-id"), $item.attr("data-task-id"), false, false);
-                return;
-            }
-            openNotification(notificationId, 0, 0, false, false);
+            var $item = findInboxItem(notificationId);
+            openNotification(
+                notificationId,
+                $item.attr("data-ticket-id"),
+                $item.attr("data-task-id"),
+                false,
+                !isKeptUnread(notificationId)
+            );
         };
 
-        // Open immediately so a read item missing from the unread feed still shows the panel.
-        tryOpen();
-
+        // Open after the list is loaded, otherwise the "read" request races with it.
         var attempts = 0;
         var timer = setInterval(function () {
             attempts += 1;
             if (!state.loading || attempts > 40) {
                 clearInterval(timer);
-                var $item = findItem();
-                if ($item.length) {
-                    setActiveItem($item.attr("data-id"));
-                }
+                tryOpen();
             }
         }, 100);
     }
