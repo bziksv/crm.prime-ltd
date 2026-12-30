@@ -302,6 +302,13 @@
             }
         });
 
+        // Visible tab wins: a deep link must not leave state.tab out of sync with the list.
+        var visibleTab = $(".notifications-inbox-status-tabs button.is-active").attr("data-tab");
+        if (visibleTab) {
+            payload.tab = visibleTab;
+            state.tab = visibleTab;
+        }
+
         return payload;
     }
 
@@ -484,7 +491,9 @@
             type: "POST",
             data: { ids: ids },
             success: function () {
-                loadInbox(true);
+                // Keep the current list. Reloading here used to pick up a stale "all"
+                // tab after a deep link and replace unread items with the oldest read ones.
+                updateNotificationUrl(null);
             }
         });
     }
@@ -1083,12 +1092,8 @@
             return;
         }
 
-        // Prefer "all" when deep-linking, so read items are still listed
-        if (state.tab === "unread") {
-            state.tab = "all";
-            $(".notifications-inbox-status-tabs button").removeClass("is-active");
-            $(".notifications-inbox-status-tabs button[data-tab='all']").addClass("is-active");
-        }
+        // Keep the visible tab. Switching to "all" without reloading left the next
+        // list request on the wrong tab and showed the oldest read notifications.
 
         // Wait for list load, then open; ticket_id comes from list item if present
         var tryOpen = function () {
