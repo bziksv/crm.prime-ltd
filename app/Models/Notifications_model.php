@@ -1385,16 +1385,68 @@ class Notifications_model extends Crud_model {
 
     function set_notification_status_as_unread($notification_id, $user_id = 0) {
         $notifications_table = $this->db->prefixTable('notifications');
+        $notification_id = intval($notification_id);
+        $user_id = intval($user_id);
 
-        $where = "";
-        if ($notification_id) {
-            $where = " AND $notifications_table.id=$notification_id";
+        if (!$notification_id || !$user_id) {
+            return false;
         }
 
-        $sql = "UPDATE $notifications_table SET $notifications_table.read_by = REPLACE($notifications_table.read_by, ',$user_id', '')
-        WHERE FIND_IN_SET($user_id, $notifications_table.read_by) $where";
+        $sql = "UPDATE $notifications_table
+        SET $notifications_table.read_by = " . $this->sql_read_by_without_user($notifications_table, $user_id) . "
+        WHERE $notifications_table.id=$notification_id
+            AND FIND_IN_SET($user_id, $notifications_table.notify_to) != 0
+            AND FIND_IN_SET($user_id, $notifications_table.read_by)";
 
         return $this->db->query($sql);
+    }
+
+    /**
+     * Mark notifications as unread for the current user.
+     * Used to undo a grouped inbox item that was marked read as a whole.
+     */
+    function set_related_notifications_as_unread($user_id, $options = array()) {
+        $notifications_table = $this->db->prefixTable('notifications');
+        $user_id = intval($user_id);
+        if (!$user_id) {
+            return false;
+        }
+
+        $ids = get_array_value($options, "ids");
+        if (!is_array($ids) || !count($ids)) {
+            return false;
+        }
+
+        $clean_ids = array();
+        foreach ($ids as $id) {
+            $id = intval($id);
+            if ($id > 0) {
+                $clean_ids[] = $id;
+            }
+        }
+        $clean_ids = array_values(array_unique($clean_ids));
+        if (!$clean_ids) {
+            return false;
+        }
+
+        $sql = "UPDATE $notifications_table
+        SET $notifications_table.read_by = " . $this->sql_read_by_without_user($notifications_table, $user_id) . "
+        WHERE $notifications_table.deleted=0
+            AND FIND_IN_SET($user_id, $notifications_table.notify_to) != 0
+            AND FIND_IN_SET($user_id, $notifications_table.read_by)
+            AND $notifications_table.id IN(" . implode(",", $clean_ids) . ")";
+
+        return $this->db->query($sql);
+    }
+
+    /**
+     * Remove one user id from the comma-separated read_by list.
+     * Matches the whole id, so user 1 is not stripped out of 10 or 11,
+     * and a value stored as "1" without a leading comma is still cleared.
+     */
+    private function sql_read_by_without_user($notifications_table, $user_id) {
+        $user_id = intval($user_id);
+        return "TRIM(BOTH ',' FROM REPLACE(CONCAT(',', IFNULL($notifications_table.read_by, ''), ','), ',$user_id,', ','))";
     }
 
     function get_to_user_name($notification_id = 0) {

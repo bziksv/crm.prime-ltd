@@ -212,9 +212,27 @@ class Notifications extends Security_Controller {
     }
 
     function set_notification_status_as_unread($notification_id = 0) {
+        $ids = $this->request->getPost("ids");
+        if (!is_array($ids)) {
+            if (is_string($ids) && $ids !== "") {
+                $ids = preg_split('/\s*,\s*/', $ids);
+            } else {
+                $ids = array();
+            }
+        }
+
+        if (count($ids)) {
+            $this->Notifications_model->set_related_notifications_as_unread($this->login_user->id, array(
+                "ids" => $ids,
+            ));
+            echo json_encode(array("success" => true));
+            return;
+        }
+
         if ($notification_id) {
             validate_numeric_value($notification_id);
             $this->Notifications_model->set_notification_status_as_unread($notification_id, $this->login_user->id);
+            echo json_encode(array("success" => true));
         }
     }
 

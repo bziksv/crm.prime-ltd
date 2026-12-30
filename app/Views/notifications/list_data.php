@@ -197,7 +197,8 @@ if (count($notifications)) {
 
             ids.forEach((id) => {
                 $.ajax({
-                    url: '<?php echo get_uri("notifications/set_notification_status_as_unread") ?>/' + id
+                    url: '<?php echo get_uri("notifications/set_notification_status_as_unread") ?>/' + id,
+                    type: "POST"
                 });
             });
 

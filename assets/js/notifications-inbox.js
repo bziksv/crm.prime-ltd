@@ -411,8 +411,20 @@
         getDetailBody().html('<div class="notification-side-panel-loading"><span class="spinning-btn spinning"></span> Загрузка...</div>');
     }
 
-    function markItemRead(notificationId) {
+    function findInboxItem(notificationId) {
         var $item = $(".js-notification-inbox-item[data-id='" + notificationId + "']");
+        if ($item.length) {
+            return $item;
+        }
+
+        return $(".js-notification-inbox-item").filter(function () {
+            var ids = String($(this).attr("data-ids") || "").split(",");
+            return ids.indexOf(String(notificationId)) !== -1;
+        }).first();
+    }
+
+    function markItemRead(notificationId) {
+        var $item = findInboxItem(notificationId);
         if (!$item.length) {
             return;
         }
@@ -429,7 +441,7 @@
     }
 
     function markItemUnread(notificationId) {
-        var $item = $(".js-notification-inbox-item[data-id='" + notificationId + "']");
+        var $item = findInboxItem(notificationId);
         if (!$item.length) {
             return;
         }
@@ -451,10 +463,29 @@
             return;
         }
 
+        var $item = findInboxItem(notificationId);
+
+        var ids = [];
+        if ($item.length) {
+            ids = String($item.attr("data-ids") || $item.attr("data-id") || "")
+                .split(",")
+                .map(function (id) { return parseInt(id, 10); })
+                .filter(function (id) { return id > 0; });
+        }
+        if (!ids.length) {
+            ids = [notificationId];
+        }
+
         markItemUnread(notificationId);
+        syncCsrf();
 
         $.ajax({
-            url: AppHelper.baseUrl + "index.php/notifications/set_notification_status_as_unread/" + notificationId
+            url: AppHelper.baseUrl + "index.php/notifications/set_notification_status_as_unread/" + notificationId,
+            type: "POST",
+            data: { ids: ids },
+            success: function () {
+                loadInbox(true);
+            }
         });
     }
 
