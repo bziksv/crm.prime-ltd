@@ -489,12 +489,7 @@
         $.ajax({
             url: AppHelper.baseUrl + "index.php/notifications/set_notification_status_as_unread/" + notificationId,
             type: "POST",
-            data: { ids: ids },
-            success: function () {
-                // Keep the current list. Reloading here used to pick up a stale "all"
-                // tab after a deep link and replace unread items with the oldest read ones.
-                updateNotificationUrl(null);
-            }
+            data: { ids: ids }
         });
     }
 
@@ -1095,15 +1090,20 @@
         // Keep the visible tab. Switching to "all" without reloading left the next
         // list request on the wrong tab and showed the oldest read notifications.
 
-        // Wait for list load, then open; ticket_id comes from list item if present
-        var tryOpen = function () {
+        var findItem = function () {
             var $item = $(".js-notification-inbox-item[data-id='" + notificationId + "']");
-            if (!$item.length) {
-                $item = $(".js-notification-inbox-item").filter(function () {
-                    var ids = String($(this).attr("data-ids") || "").split(",");
-                    return ids.indexOf(String(notificationId)) !== -1;
-                }).first();
+            if ($item.length) {
+                return $item;
             }
+
+            return $(".js-notification-inbox-item").filter(function () {
+                var ids = String($(this).attr("data-ids") || "").split(",");
+                return ids.indexOf(String(notificationId)) !== -1;
+            }).first();
+        };
+
+        var tryOpen = function () {
+            var $item = findItem();
             if ($item.length) {
                 openNotification(notificationId, $item.attr("data-ticket-id"), $item.attr("data-task-id"));
                 return;
@@ -1111,13 +1111,18 @@
             openNotification(notificationId, 0, 0);
         };
 
-        // List load is async; open after first load completes via short poll
+        // Open immediately so a read item missing from the unread feed still shows the panel.
+        tryOpen();
+
         var attempts = 0;
         var timer = setInterval(function () {
             attempts += 1;
             if (!state.loading || attempts > 40) {
                 clearInterval(timer);
-                tryOpen();
+                var $item = findItem();
+                if ($item.length) {
+                    setActiveItem($item.attr("data-id"));
+                }
             }
         }, 100);
     }
